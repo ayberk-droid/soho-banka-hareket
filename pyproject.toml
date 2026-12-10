@@ -1,0 +1,18 @@
+[project]
+name = "bankahareket"
+version = "0.1.0"
+description = "Soho Danışmanlık: banka hesap hareketi toplama, konsolidasyon, analiz ve günlük rapor"
+requires-python = ">=3.11"
+dependencies = ["openpyxl>=3.1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+bankahareket = "bankahareket.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bankahareket*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

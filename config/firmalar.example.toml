@@ -1,0 +1,25 @@
+# Firma ayarları. Gerçek kullanımda bu dosyayı `firmalar.toml` adıyla kopyalayın.
+# `firmalar.toml` git'e girmez (.gitignore); e-posta adresleri ve özel kurallar orada durur.
+# Banka kullanıcı kodu ve şifreleri BU DOSYAYA YAZILMAZ.
+
+[firmalar.soho]
+unvan = "Soho Finans ve Yönetim Danışmanlık"
+esik_tl = 100000                 # bu tutarın üstündeki hareketler "büyük tutar" olarak işaretlenir
+rapor_alicilari = []             # ör. ["muhasebe@firma.com.tr"]
+
+# TCMB'ye ulaşılamazsa kullanılacak kurlar (döviz alış)
+[firmalar.soho.kurlar_elle]
+USD = 42.50
+EUR = 49.40
+
+# Firmaya özel sınıflandırma kuralları; genel kurallardan önce uygulanır.
+# yon: "A" giriş, "B" çıkış, boş bırakılırsa ikisi de.
+[[firmalar.soho.kurallar]]
+kategori = "Danışmanlık geliri"
+yon = "A"
+desen = "DANISMANLIK HIZMET"
+
+[[firmalar.soho.kurallar]]
+kategori = "Ortak / grup şirketi transferi"
+desen = "LARES|MONDE|AZZURRO|ULUCAYIR"
+regex = true

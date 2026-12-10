@@ -1,0 +1,15 @@
+# Gerçek veriler ve gizli ayarlar asla depoya girmez
+veri/
+raporlar/
+gelen/
+config/firmalar.toml
+*.db
+*.sqlite
+.env
+sirlar/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
