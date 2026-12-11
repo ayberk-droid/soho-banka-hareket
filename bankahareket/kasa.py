@@ -77,7 +77,9 @@ def _cizgi(seri: list[tuple[str, Decimal]], gen: int = 260, yuk: int = 48) -> st
             f'<polyline fill="none" stroke="#1f3a5f" stroke-width="2" points="{nokta}"/></svg>')
 
 
-def sayfa(kasalar: list[tuple[str, dict, list, list[dict]]], simdi: datetime, yenile_sn: int = 300) -> str:
+def sayfa(kasalar: list[tuple[str, dict, list, list[dict]]], simdi: datetime, yenile_sn: int = 300,
+          baslik: str = "Aktif kasa", ek_html: str = "",
+          dipnot: str = "Gizli. Yalnız Soho iç ağından görüntülenir.") -> str:
     """kasalar: (firma unvanı, kasa sözlüğü, gün içi seri, bağlantı durumları)."""
     bloklar = []
     genel = sum((k["toplam_tl"] for _, k, _, _ in kasalar), SIFIR)
@@ -103,10 +105,10 @@ def sayfa(kasalar: list[tuple[str, dict, list, list[dict]]], simdi: datetime, ye
 <div><span>Döviz bazında</span><b class=kucuk>{' · '.join(para(v, d) for d, v in k['doviz'].items()) or '–'}</b></div></div>
 <table><thead><tr><th>Banka</th><th>Hesap</th><th class=r>Bakiye</th><th class=r>TL karşılığı</th><th>Dayanak</th></tr></thead><tbody>{satir}</tbody></table>
 <h3>Bugünün son hareketleri</h3><table><tbody>{hareket or '<tr><td>Henüz hareket yok</td></tr>'}</tbody></table>
-<h3>Bağlantılar</h3><ul class=durum>{durum or '<li>Tanımlı bağlantı yok</li>'}</ul></section>""")
+""" + (f"<h3>Bağlantılar</h3><ul class=durum>{durum}</ul>" if durumlar else "") + "</section>")
     return f"""<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta http-equiv="refresh" content="{yenile_sn}"><meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Aktif kasa</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(baslik)}</title>
 <style>body{{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f3f4f6;color:#111827}}
 header{{background:#1f3a5f;color:#fff;padding:14px 20px}}header b{{font-size:20px}}header span{{color:#c8a24a;margin-left:10px}}
 main{{max-width:980px;margin:0 auto;padding:12px}}section{{background:#fff;border-radius:8px;padding:14px 18px;margin:12px 0}}
@@ -116,8 +118,8 @@ h2{{margin:0 0 8px;color:#1f3a5f;font-size:18px}}h3{{font-size:13px;color:#1f3a5
 table{{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}}td,th{{padding:5px 6px;border-bottom:1px solid #eee;text-align:left}}
 .r{{text-align:right;white-space:nowrap}}.k{{color:#6b7280;font-size:12px}}.g{{color:#047857}}.c{{color:#b91c1c}}
 .durum{{font-size:12px;color:#374151;padding-left:18px}}.durum .hata{{color:#b91c1c;font-weight:600}}</style></head>
-<body><header><b>Aktif kasa</b><span>{simdi:%d.%m.%Y %H:%M} itibarıyla · toplam {para(genel)}</span></header>
-<main>{''.join(bloklar)}<p style="font-size:11px;color:#9ca3af">Gizli. Yalnız Soho iç ağından görüntülenir. Sayfa {yenile_sn // 60} dakikada bir yenilenir; veriler yarım saatte bir bankalardan çekilir.</p></main></body></html>"""
+<body><header><b>{escape(baslik)}</b><span>{simdi:%d.%m.%Y %H:%M} itibarıyla · toplam {para(genel)}</span></header>
+<main>{''.join(bloklar)}{ek_html}<p style="font-size:11px;color:#9ca3af">{escape(dipnot)} Sayfa {yenile_sn // 60} dakikada bir yenilenir; veriler yarım saatte bir bankalardan çekilir.</p></main></body></html>"""
 
 
 def gun_ici_seri(depo: Depo, firma: str, gun: date) -> list[tuple[str, Decimal]]:

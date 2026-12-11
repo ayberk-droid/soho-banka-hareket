@@ -18,3 +18,22 @@ Kasa, Drive'a son konan dosyalar kadar günceldir.
 
 Güvenlik notu: Drive klasörü yalnız Ayberk'e ait olmalı, kimseyle ve bağlantıyla paylaşılmamalıdır.
 Mini bilgisayar kurulunca dosyalar sunucunun `gelen/` klasörüne taşınır ve Drive'daki kopyalar silinir.
+
+## Test döneminden kapalı sisteme geçiş (Ayberk, 11.12.2026: "test sürecinden sonra mini bilgisayar ve kapalı sisteme döneceğiz")
+
+Kod ve ayar dosyası iki dönemde **aynıdır**; yalnız bağlantı türü ve çalıştığı yer değişir.
+
+| | Test dönemi (Drive) | Kalıcı (mini bilgisayar, dışa kapalı) |
+|---|---|---|
+| Veri girişi | Drive "Gelen" klasörü → `klasor` bağlantısı | bankaya göre `webservis` (API) veya `eposta` / `sftp` (MT940/942) |
+| Çalıştıran | Ayberk istediğinde Claude, geçici ortamda | systemd zamanlayıcısı, yarım saatte bir |
+| Veritabanı | her seferinde dosyalardan baştan | kalıcı SQLite, şifreli günlük yedek |
+| Banka şifreleri | yok (dosya tabanlı) | yalnız systemd-creds |
+| Firma erişimi | yok; sayfalar Ayberk'e sohbette verilir | müşteri portalı (firma başına WireGuard + parola) |
+
+Geçiş adımları: (1) mini bilgisayara `deploy/kurulum.sh kur`; (2) `config/firmalar.toml`'da her bağlantının
+`tur` değerini `klasor` → `webservis`/`eposta` yapmak ve şifreleri `kimlik-ekle` ile girmek; (3) Drive'daki
+dosyaları bir kez `gelen/` klasörüne kopyalayıp `tur --zorla` ile geçmişi yüklemek; (4) Drive kopyalarını silmek.
+
+Not: API (web servis) bağlantısı bankaya kayıtlı **sabit IP**'den yapılır. Test döneminde Drive'da API
+çekimi yapılamaz; bu dönemde API'yi denemek için mini bilgisayar (veya sabit IP'li geçici bir makine) gerekir.

@@ -21,7 +21,7 @@ from decimal import Decimal
 from email.message import EmailMessage
 from pathlib import Path
 
-from . import analiz, kasa, kimlik, kur, rapor
+from . import portal, analiz, kasa, kimlik, kur, rapor
 from .depo import Depo
 from .kategori import Siniflandirici
 from .kaynaklar import olustur
@@ -96,6 +96,7 @@ def _tur(cfg: dict, kok: Path, db: Path, simdi: datetime, kur_cevrimici: bool) -
     esik = int(cfg.get("calisma", {}).get("uyari_ardisik_hata", 3))
     hata_sayisi = 0
     kasalar = []
+    yayin = Path(cfg.get("calisma", {}).get("kasa_sayfasi", kok / "yayin" / "kasa.html")).parent
     try:
         for firma, fa in cfg.get("firmalar", {}).items():
             sinif = Siniflandirici(fa.get("kurallar"))
@@ -130,9 +131,14 @@ def _tur(cfg: dict, kok: Path, db: Path, simdi: datetime, kur_cevrimici: bool) -
             if alt and k["toplam_tl"] < alt:
                 bildir(cfg, kok, f"{fa.get('unvan', firma)} aktif kasası alt sınırın altında",
                        f"Aktif kasa {rapor.para(k['toplam_tl'])}, alt sınır {rapor.para(alt)}")
-            kasalar.append((fa.get("unvan", firma), k, kasa.gun_ici_seri(depo, firma, simdi.date()),
-                            depo.tum_durumlar(firma)))
-            _gun_sonu_raporu(cfg, kok, depo, firma, fa, simdi, kurlar)
+            seri = kasa.gun_ici_seri(depo, firma, simdi.date())
+            kasalar.append((fa.get("unvan", firma), k, seri, depo.tum_durumlar(firma)))
+            yeni_rapor = _gun_sonu_raporu(cfg, kok, depo, firma, fa, simdi, kurlar)
+            if fa.get("portal", True):
+                if yeni_rapor:
+                    portal.rapor_kopyala(yayin, firma, yeni_rapor)
+                portal.firma_sayfasi_yaz(yayin, depo, firma, fa.get("unvan", firma), k, seri, simdi,
+                                         int(cfg.get("calisma", {}).get("portal_gun", 30)))
         hedef = Path(cfg.get("calisma", {}).get("kasa_sayfasi", kok / "yayin" / "kasa.html"))
         hedef.parent.mkdir(parents=True, exist_ok=True)
         gecici = hedef.with_suffix(".tmp")
@@ -145,17 +151,18 @@ def _tur(cfg: dict, kok: Path, db: Path, simdi: datetime, kur_cevrimici: bool) -
     return hata_sayisi
 
 
-def _gun_sonu_raporu(cfg, kok, depo, firma, fa, simdi, kurlar) -> None:
+def _gun_sonu_raporu(cfg, kok, depo, firma, fa, simdi, kurlar) -> Path | None:
     """Ayarlanan saatten sonraki ilk turda günlük raporu bir kez üretir (Claude gerekmez)."""
     saat = cfg.get("calisma", {}).get("gun_sonu_rapor_saati")
     if not saat or simdi.time() < time.fromisoformat(saat):
-        return
+        return None
     klasor = kok / "raporlar"
     hedef = klasor / f"{firma}_{simdi.date().isoformat()}.html"
     if hedef.exists():
-        return
+        return None
     klasor.mkdir(parents=True, exist_ok=True, mode=0o700)
     a = analiz.gunluk_analiz(depo, firma, simdi.date(), kurlar, Decimal(str(fa.get("esik_tl", 250000))))
     hedef.with_suffix(".json").write_text(rapor.json_ozet(a), encoding="utf-8")
     hedef.write_text(rapor.html_rapor(a, fa.get("unvan", firma)), encoding="utf-8")
     log(f"{firma}: gün sonu raporu üretildi")
+    return hedef

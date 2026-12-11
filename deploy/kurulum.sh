@@ -6,6 +6,8 @@
 #   sudo ./kurulum.sh kimlik-ekle <ad>             # şifre/anahtar ekle (değer stdin'den okunur, ekrana yazılmaz)
 #   sudo ./kurulum.sh ag-izni-ekle <ip[/maske]> banka|diger   # dışarı çıkış izni ver
 #   sudo ./kurulum.sh kasa-kullanici <ad>          # kasa sayfası için kullanıcı/parola
+#   sudo ./kurulum.sh portal-kullanici <firma> <ad> # müşteri portalı kullanıcısı (firma başına)
+#   sudo ./kurulum.sh portal-cihaz <firma> <no>     # firmaya WireGuard anahtarı (wg1)
 #   sudo ./kurulum.sh durum                        # son turlar, zamanlayıcı, hatalar
 set -euo pipefail
 
@@ -121,6 +123,37 @@ kasa_kullanici() {
     chmod 0640 "$dosya"; chgrp www-data "$dosya"
 }
 
+portal_kullanici() {
+    # Müşteri portalı: firma başına ayrı parola dosyası. Firma kodu config'deki anahtar (ör. oz-aras).
+    local firma="${1:?firma kodu gerekli}" ad="${2:?kullanıcı adı gerekli}"
+    [[ "$firma" =~ ^[a-z0-9-]{2,40}$ ]] || hata "firma kodu yalnız küçük harf, rakam, tire"
+    install -d -m 0750 -g www-data "$AYAR/portal"
+    local dosya="$AYAR/portal/$firma.htpasswd"
+    if [[ -f "$dosya" ]]; then htpasswd -B "$dosya" "$ad"; else htpasswd -B -c "$dosya" "$ad"; fi
+    chmod 0640 "$dosya"; chgrp www-data "$dosya"
+}
+
+portal_cihaz() {
+    # Firmaya WireGuard anahtarı üretir (wg1). Çıktı dosyası firmaya güvenli kanaldan verilir.
+    local firma="${1:?firma kodu gerekli}" no="${2:?cihaz no gerekli (2-250)}"
+    [[ "$firma" =~ ^[a-z0-9-]{2,40}$ && "$no" =~ ^[0-9]{1,3}$ ]] || hata "geçersiz firma kodu / cihaz no"
+    umask 077
+    local gizli; gizli="$(wg genkey)"; local acik; acik="$(echo "$gizli" | wg pubkey)"
+    wg set wg1 peer "$acik" allowed-ips "10.81.0.$no/32"
+    wg-quick save wg1
+    cat > "/root/portal-$firma-$no.conf" <<EOC
+[Interface]
+PrivateKey = $gizli
+Address = 10.81.0.$no/32
+
+[Peer]
+PublicKey = $(wg show wg1 public-key)
+Endpoint = <OFIS_SABIT_IP>:51821
+AllowedIPs = 10.81.0.1/32
+EOC
+    echo "Hazır: /root/portal-$firma-$no.conf (yalnız portala erişir; başka hiçbir yere değil)"
+}
+
 durum() {
     systemctl list-timers 'bankahareket*' --no-pager
     echo; journalctl -u bankahareket.service -n 30 --no-pager -o cat
@@ -133,6 +166,8 @@ case "${1:-}" in
     kimlik-ekle) kimlik_ekle "${2:-}" ;;
     ag-izni-ekle) ag_izni_ekle "${2:-}" "${3:-}" ;;
     kasa-kullanici) kasa_kullanici "${2:-}" ;;
+    portal-kullanici) portal_kullanici "${2:-}" "${3:-}" ;;
+    portal-cihaz) portal_cihaz "${2:-}" "${3:-}" ;;
     durum) durum ;;
     *) sed -n '2,10p' "$0"; exit 1 ;;
 esac
