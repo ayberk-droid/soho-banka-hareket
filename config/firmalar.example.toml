@@ -62,7 +62,18 @@ tur = "klasor"                 # dosyalar <kök>/gelen/soho-garanti-dosya/ klas�
 # uzak_klasor = "/outbox"
 # desen = "*.sta"
 
-# Bankanın online hesap hareketi web servisi (adaptör yazıldıktan sonra)
+# Halkbank online hesap hareketleri web servisi (url ve ns banka verince doldurulur)
+# [[firmalar.musteri.baglantilar]]
+# id = "musteri-halkbank-ws"      # kimlikler: musteri-halkbank-ws.kullanici / .sifre
+# banka = "Halkbank"
+# tur = "webservis"
+# servis = "halkbank"
+# url = "https://<bankanın verdiği adres>"
+# ns = "<WSDL hedef ad alanı>"
+# izinli_adresler = ["<bankanın verdiği alan adı>"]
+# hesaplar = { "12345678" = "TR..." }   # HesapNo -> IBAN
+
+# Diğer bankaların online hesap hareketi web servisi (adaptör yazıldıktan sonra)
 # [[firmalar.soho.baglantilar]]
 # id = "soho-garanti-ws"
 # banka = "Garanti BBVA"
