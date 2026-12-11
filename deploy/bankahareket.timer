@@ -1,0 +1,13 @@
+# Hafta içi 08:00-19:30 arası yarım saatte bir tur.
+# Mesai saatleri ayrıca firmalar.toml [calisma] bölümünde de kontrol edilir.
+[Unit]
+Description=Banka hareketleri toplayici - yarim saatte bir
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 08..19:00,30:00
+AccuracySec=1min
+RandomizedDelaySec=60
+Persistent=false
+
+[Install]
+WantedBy=timers.target

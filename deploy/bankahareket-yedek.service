@@ -1,0 +1,25 @@
+# Günlük şifreli yedek: veritabanı + arşivlenen banka dosyaları.
+# Yedek şifresi systemd-creds ile şifreli saklanır (kurulum.sh kimlik-ekle yedek.parola).
+# Yedekler sunucuda /var/lib/bankahareket/yedek altında tutulur; Soho'nun iç NAS'ına
+# VPN üzerinden çekilmesi önerilir (yedek dosyası şifreli olduğu için güvenle taşınabilir).
+[Unit]
+Description=Banka hareketleri toplayici - sifreli gunluk yedek
+
+[Service]
+Type=oneshot
+User=bankahareket
+Group=bankahareket
+UMask=0077
+LoadCredentialEncrypted=yedek.parola:/etc/bankahareket/sirlar/yedek.parola.cred
+ExecStart=/bin/sh -c 'set -e; d=/var/lib/bankahareket; mkdir -p $d/yedek; t=$(date +%%Y%%m%%d); \
+  sqlite3 $d/veri/hareket.db ".backup $d/yedek/hareket-$t.db"; \
+  tar -C $d -cf - yedek/hareket-$t.db arsiv | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+    -pass file:$CREDENTIALS_DIRECTORY/yedek.parola -out $d/yedek/yedek-$t.tar.enc; \
+  rm -f $d/yedek/hareket-$t.db; find $d/yedek -name "yedek-*.tar.enc" -mtime +35 -delete'
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bankahareket
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=

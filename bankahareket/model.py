@@ -55,8 +55,9 @@ class Bakiye:
     tarih: date
     bakiye: Decimal
     doviz: str = "TRY"
-    tur: str = "kapanis"          # acilis, kapanis, kullanilabilir, gun_ici
+    tur: str = "kapanis"          # acilis, kapanis, kullanilabilir, anlik
     kaynak: str = ""
+    zaman: datetime | None = None # yalnız "anlik" bakiyelerde: bankanın bildirdiği an
 
 
 @dataclass

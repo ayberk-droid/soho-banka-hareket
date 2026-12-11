@@ -1,6 +1,6 @@
-# Zamanlanmış Claude görevi: günlük banka raporu değerlendirmesi
+# İsteğe bağlı: Claude'dan günlük rapor değerlendirmesi
 
-Bu talimat, toplayıcı her çalıştıktan sonra (önerilen 10:30 ve 17:00) çalışacak Claude görevi içindir.
+Sunucu gün sonu raporunu Claude olmadan kendisi üretir. Periyodik Claude görevi **kurulmaz** (kota). Ayberk istediğinde, raporun JSON özeti Claude'a verilerek aşağıdaki talimatla yorum yazdırılabilir.
 
 ## Girdi
 

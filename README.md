@@ -7,12 +7,15 @@ Pilot firma: **Soho Finans ve Yönetim Danışmanlık**. Şimdilik `ornek_veri/`
 ## Akış
 
 ```
-Banka dosyası / servisi ──► okuyucu ──► ortak model ──► sınıflandırma ──► veritabanı (mükerrer engelli)
-                                                                              │
-                                    günlük rapor (HTML) + özet (JSON) ◄── analiz
-                                                │
-                                Claude görevi: değerlendirme yazar, e-postayı hazırlar
+            ┌───────────── kendi sunucumuz (dışa kapalı, yarım saatte bir) ─────────────┐
+Banka ──►   │ kaynak ──► okuyucu ──► ortak model ──► sınıflandırma ──► veritabanı       │
+(dosya,     │                                                         │                │
+ ileride    │            aktif kasa sayfası (VPN içinden) ◄── kasa ◄───┤                │
+ servis)    │            gün sonu raporu (HTML + JSON)    ◄── analiz ◄─┘                │
+            └────────────────────────────────────────────────────────────────────────────┘
 ```
+
+Yarım saatlik çalışma Claude'a bağlı değildir; sunucuda systemd zamanlayıcısıyla çalışır. Claude'dan yalnız istendiğinde yorum alınır.
 
 ## Desteklenen girdiler
 
@@ -46,6 +49,10 @@ python -m bankahareket rapor --firma soho --tarih 2026-12-10
 #    -> raporlar/soho_2026-12-10.html  (e-postaya gömülecek rapor)
 #    -> raporlar/soho_2026-12-10.json  (Claude'un okuyacağı özet)
 
+# 4) Yarım saatlik tur (sunucuda systemd çağırır; elle denemek için):
+python -m bankahareket tur --zorla
+#    -> yayin/kasa.html  (aktif kasa sayfası)
+
 # Değerlendirme metniyle birlikte:
 python -m bankahareket rapor --firma soho --tarih 2026-12-10 --yorum yorum.html
 ```
@@ -71,7 +78,13 @@ Kurlar doğrudan TCMB'nin günlük kur dosyasından alınır. İnternet yoksa `-
 | `bankahareket/kategori.py` | Kural tabanlı sınıflandırma (firmaya özel kurallar ayar dosyasında) |
 | `bankahareket/analiz.py` | Konsolidasyon ve günlük analiz |
 | `bankahareket/rapor.py` | HTML rapor ve JSON özet |
-| `docs/claude-rapor-gorevi.md` | Zamanlanmış Claude görevinin talimatı |
+| `bankahareket/kaynaklar/` | Veri kaynakları: gelen klasörü, simülatör; SFTP ve web servis iskeleti |
+| `bankahareket/kasa.py` | Aktif kasa bakiyesi ve kasa sayfası |
+| `bankahareket/calistirici.py` | Yarım saatlik tur (kilit, mesai penceresi, hata sayacı, uyarı) |
+| `deploy/` | Sunucu kurulumu: systemd servis/zamanlayıcı, güvenlik duvarı, nginx (VPN içi), şifreli yedek |
+| `docs/guvenlik.md` | Güvenlik protokolü |
+| `docs/operasyon.md` | Operasyon el kitabı |
+| `docs/claude-rapor-gorevi.md` | İstenirse Claude'dan rapor yorumu alma talimatı |
 | `ornek_veri/` | Sentetik örnek dosyalar (gerçek veri değildir) |
 
 ## Güvenlik kuralları
@@ -80,9 +93,16 @@ Kurlar doğrudan TCMB'nin günlük kur dosyasından alınır. İnternet yoksa `-
 - Banka kullanıcı kodu ve şifreleri koda, ayar dosyasına, Notion'a veya e-postaya yazılmaz; sunucuda şifreli kasada tutulur.
 - Raporlar web'e yayınlanmaz, yalnızca firmanın yetkili adreslerine gider.
 
+## Sunucu kurulumu
+
+```bash
+git clone https://github.com/ayberk-droid/soho-banka-hareket && cd soho-banka-hareket
+sudo deploy/kurulum.sh kur
+```
+Ayrıntılar: [docs/operasyon.md](docs/operasyon.md), [docs/guvenlik.md](docs/guvenlik.md).
+
 ## Sıradaki adımlar
 
 1. Soho'nun gerçek dosyalarıyla deneme (sütun ve :86: açıklama kalıplarının ayarlanması)
-2. Statik IP'li sunucu ve bankalara web servis başvuruları
-3. Banka web servis adaptörleri (Garanti ve Akbank ile başlayarak)
-4. Günde iki kez otomatik çalışma ve Claude rapor görevi
+2. Sunucunun kurulması (ofiste veya Türkiye'de bir veri merkezinde) ve WireGuard
+3. İkinci plan (banka onayı gerektirir): bankaların web servisi ve SFTP kanalı, adaptörler

@@ -1,0 +1,60 @@
+# Bir çalışma turu: bağlantılardan veri çek, aktif kasayı güncelle.
+# bankahareket.timer tarafından yarım saatte bir tetiklenir.
+[Unit]
+Description=Banka hareketleri toplayici - bir tur
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=bankahareket
+Group=bankahareket
+WorkingDirectory=/opt/bankahareket
+Environment=BANKAHAREKET_KOK=/var/lib/bankahareket
+Environment=BANKAHAREKET_AYAR=/etc/bankahareket/firmalar.toml
+ExecStart=/opt/bankahareket/.venv/bin/python -m bankahareket --db /var/lib/bankahareket/veri/hareket.db tur
+TimeoutStartSec=20min
+UMask=0077
+
+# --- Kimlik bilgileri: diskte şifreli durur (systemd-creds), yalnız tur çalışırken açılır ---
+# `kurulum.sh kimlik-ekle` her biri için şu drop-in dosyasına satır ekler:
+#   /etc/systemd/system/bankahareket.service.d/kimlikler.conf
+#   LoadCredentialEncrypted=soho-garanti-ws.sifre:/etc/bankahareket/sirlar/soho-garanti-ws.sifre.cred
+
+# --- Sertleştirme ---
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bankahareket
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# --- Ağ: yalnız izin listesindeki adreslere çıkış (bankalar, TCMB, iç e-posta) ---
+# `kurulum.sh ag-izni-ekle` her adres için şu drop-in dosyasına IPAddressAllow= satırı ekler:
+#   /etc/systemd/system/bankahareket.service.d/ag-izinleri.conf
+# Bu, nftables güvenlik duvarına ek ikinci bir katmandır.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

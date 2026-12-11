@@ -5,6 +5,7 @@
 [firmalar.soho]
 unvan = "Soho Finans ve Yönetim Danışmanlık"
 esik_tl = 100000                 # bu tutarın üstündeki hareketler "büyük tutar" olarak işaretlenir
+kasa_alt_sinir_tl = 0           # aktif kasa bu tutarın altına inerse uyarı (0 = kapalı)
 rapor_alicilari = []             # ör. ["muhasebe@firma.com.tr"]
 
 # TCMB'ye ulaşılamazsa kullanılacak kurlar (döviz alış)
@@ -23,3 +24,56 @@ desen = "DANISMANLIK HIZMET"
 kategori = "Ortak / grup şirketi transferi"
 desen = "LARES|MONDE|AZZURRO|ULUCAYIR"
 regex = true
+
+# --- Bağlantılar: her banka hesabı grubu için bir kayıt ---
+# Kimlik bilgileri (şifre, sertifika, SSH anahtarı) burada DEĞİL, şifreli kimlik deposunda durur.
+
+# Banka erişimi gelene kadar yarım saatlik akışı denemek için simülatör
+[[firmalar.soho.baglantilar]]
+id = "soho-simulator"
+banka = "Deneme Bankası"
+tur = "simulator"
+iban = "TR990001000000000000000001"
+acilis_bakiye = 750000
+baslangic = "2026-12-01"
+
+# Bankanın SFTP'ye bıraktığı veya elle kopyalanan MT940/942, Excel dosyaları
+[[firmalar.soho.baglantilar]]
+id = "soho-garanti-dosya"
+banka = "Garanti BBVA"
+tur = "klasor"                 # dosyalar <kök>/gelen/soho-garanti-dosya/ klasörüne bırakılır
+
+# Bankanın SFTP sunucusundan çekme (banka onayı sonrası açılacak)
+# [[firmalar.soho.baglantilar]]
+# id = "soho-akbank-sftp"
+# banka = "Akbank"
+# tur = "sftp"
+# sunucu = "sftp.ornekbanka.com.tr"
+# kullanici = "soho_ekstre"
+# uzak_klasor = "/outbox"
+# desen = "*.sta"
+
+# Bankanın online hesap hareketi web servisi (adaptör yazıldıktan sonra)
+# [[firmalar.soho.baglantilar]]
+# id = "soho-garanti-ws"
+# banka = "Garanti BBVA"
+# tur = "webservis"
+# servis = "garanti"
+# izinli_adresler = ["api.ornekbanka.com.tr"]
+# istemci_sertifikasi = true
+
+[calisma]
+gunler = [1, 2, 3, 4, 5]       # Pazartesi=1 ... Cuma=5
+baslangic = "08:00"
+bitis = "19:30"
+uyari_ardisik_hata = 3         # bir bağlantı art arda bu kadar tur hata verirse uyarı
+gun_sonu_rapor_saati = "18:30" # bu saatten sonraki ilk turda günlük rapor üretilir
+# kasa_sayfasi: varsayılan <kök>/yayin/kasa.html
+
+[bildirim]
+tur = "klasor"                 # "klasor": yalnız <kök>/uyarilar/ ; "smtp": ayrıca e-posta
+# sunucu = "mail.sohodanismanlik.com.tr"
+# port = 587
+# kullanici = "toplayici@..."
+# gonderen = "toplayici@..."
+# alicilar = ["..."]

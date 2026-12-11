@@ -6,7 +6,7 @@ sayesinde tekrar eklenmez.
 from __future__ import annotations
 
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -45,6 +45,19 @@ CREATE TABLE IF NOT EXISTS bakiye (
     kaynak TEXT,
     PRIMARY KEY (firma, iban, tarih, tur)
 );
+CREATE TABLE IF NOT EXISTS anlik_bakiye (
+    firma TEXT NOT NULL, banka TEXT NOT NULL, iban TEXT NOT NULL, zaman TEXT NOT NULL,
+    bakiye TEXT NOT NULL, doviz TEXT NOT NULL, kaynak TEXT,
+    PRIMARY KEY (firma, iban, zaman)
+);
+CREATE TABLE IF NOT EXISTS kasa_anlik (
+    firma TEXT NOT NULL, zaman TEXT NOT NULL, toplam_tl TEXT NOT NULL, detay TEXT NOT NULL,
+    PRIMARY KEY (firma, zaman)
+);
+CREATE TABLE IF NOT EXISTS baglanti_durum (
+    id TEXT PRIMARY KEY, firma TEXT, banka TEXT, son_deneme TEXT, son_basari TEXT,
+    ardisik_hata INTEGER DEFAULT 0, son_hata TEXT
+);
 CREATE TABLE IF NOT EXISTS yukleme (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     firma TEXT, banka TEXT, dosya TEXT, yeni INTEGER, mukerrer INTEGER, uyari TEXT,
@@ -80,6 +93,11 @@ class Depo:
 
     def bakiye_ekle(self, firma: str, bakiyeler: list[Bakiye]) -> None:
         for b in bakiyeler:
+            if b.tur == "anlik":
+                self.db.execute("INSERT OR REPLACE INTO anlik_bakiye VALUES (?,?,?,?,?,?,?)",
+                                (firma, b.banka, b.iban, (b.zaman or datetime.now()).isoformat(timespec="seconds"),
+                                 str(b.bakiye), b.doviz, b.kaynak))
+                continue
             self.db.execute(
                 "INSERT OR REPLACE INTO bakiye VALUES (?,?,?,?,?,?,?,?)",
                 (firma, b.banka, b.iban, b.tarih.isoformat(), b.tur, str(b.bakiye), b.doviz, b.kaynak),
@@ -113,6 +131,56 @@ class Depo:
         if r:
             return Decimal(r["bakiye"]), r["tarih"]
         return None, None
+
+    def son_anlik(self, firma: str, iban: str, gun: date) -> tuple[Decimal | None, str | None]:
+        r = self.db.execute(
+            """SELECT bakiye, zaman FROM anlik_bakiye WHERE firma=? AND iban=? AND zaman LIKE ?
+               ORDER BY zaman DESC LIMIT 1""", (firma, iban, gun.isoformat() + "%")).fetchone()
+        return (Decimal(r["bakiye"]), r["zaman"]) if r else (None, None)
+
+    def son_kapanis_once(self, firma: str, iban: str, gun: date) -> tuple[Decimal | None, str | None]:
+        """Verilen günden ÖNCEKİ en yakın kapanış bakiyesi."""
+        r = self.db.execute(
+            """SELECT bakiye, tarih FROM bakiye WHERE firma=? AND iban=? AND tur='kapanis' AND tarih<?
+               ORDER BY tarih DESC LIMIT 1""", (firma, iban, gun.isoformat())).fetchone()
+        return (Decimal(r["bakiye"]), r["tarih"]) if r else (None, None)
+
+    def hareket_toplami(self, firma: str, iban: str, sonra: str, kadar: date) -> Decimal:
+        rows = self.db.execute(
+            "SELECT tutar FROM hareket WHERE firma=? AND iban=? AND islem_tarihi>? AND islem_tarihi<=?",
+            (firma, iban, sonra, kadar.isoformat())).fetchall()
+        return sum((Decimal(r["tutar"]) for r in rows), Decimal(0))
+
+    def kasa_kaydet(self, firma: str, zaman: datetime, toplam_tl: Decimal, detay: str) -> None:
+        self.db.execute("INSERT OR REPLACE INTO kasa_anlik VALUES (?,?,?,?)",
+                        (firma, zaman.isoformat(timespec="seconds"), str(toplam_tl), detay))
+        self.db.commit()
+
+    def kasa_gecmis(self, firma: str, gun: date) -> list[tuple[str, Decimal]]:
+        rows = self.db.execute("SELECT zaman, toplam_tl FROM kasa_anlik WHERE firma=? AND zaman LIKE ? ORDER BY zaman",
+                               (firma, gun.isoformat() + "%")).fetchall()
+        return [(r["zaman"], Decimal(r["toplam_tl"])) for r in rows]
+
+    def durum_al(self, bid: str) -> dict | None:
+        r = self.db.execute("SELECT * FROM baglanti_durum WHERE id=?", (bid,)).fetchone()
+        return dict(r) if r else None
+
+    def durum_kaydet(self, bid: str, firma: str, banka: str, zaman: datetime, hata: str | None) -> int:
+        onceki = self.durum_al(bid) or {"ardisik_hata": 0, "son_basari": None}
+        z = zaman.isoformat(timespec="seconds")
+        if hata:
+            ardisik = (onceki["ardisik_hata"] or 0) + 1
+            self.db.execute("INSERT OR REPLACE INTO baglanti_durum VALUES (?,?,?,?,?,?,?)",
+                            (bid, firma, banka, z, onceki["son_basari"], ardisik, hata[:500]))
+        else:
+            ardisik = 0
+            self.db.execute("INSERT OR REPLACE INTO baglanti_durum VALUES (?,?,?,?,?,?,?)",
+                            (bid, firma, banka, z, z, 0, None))
+        self.db.commit()
+        return ardisik
+
+    def tum_durumlar(self, firma: str) -> list[dict]:
+        return [dict(r) for r in self.db.execute("SELECT * FROM baglanti_durum WHERE firma=? ORDER BY banka", (firma,))]
 
     def son_yukleme(self, firma: str) -> dict[str, str]:
         rows = self.db.execute(
