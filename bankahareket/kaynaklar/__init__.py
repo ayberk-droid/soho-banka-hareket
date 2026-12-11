@@ -5,7 +5,7 @@ Her bağlantı ayar dosyasında tanımlanır:
     [[firmalar.soho.baglantilar]]
     id = "soho-garanti"          # kimlik bilgisi dosyaları bu ön ekle aranır
     banka = "Garanti BBVA"
-    tur = "klasor"               # klasor | sftp | webservis | simulator
+    tur = "klasor"               # klasor | eposta | sftp | webservis | simulator
     ...türe özel ayarlar...
 
 Bir kaynak `cek()` çağrıldığında yeni verileri `Ekstre` olarak döndürür.
@@ -35,6 +35,9 @@ def olustur(ayar: dict, kok: Path) -> Kaynak:
     if tur == "sftp":
         from .sftp import SftpKaynagi
         return SftpKaynagi(ayar, kok)
+    if tur == "eposta":
+        from .eposta import EpostaKaynagi
+        return EpostaKaynagi(ayar, kok)
     if tur == "webservis":
         from .webservis import webservis_kaynagi
         return webservis_kaynagi(ayar)

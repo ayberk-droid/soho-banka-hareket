@@ -43,6 +43,15 @@ id = "soho-garanti-dosya"
 banka = "Garanti BBVA"
 tur = "klasor"                 # dosyalar <kök>/gelen/soho-garanti-dosya/ klasörüne bırakılır
 
+# Bankanın e-postayla gönderdiği MT940/MT942 (saatlik veya gün içi) — sabit IP gerektirmez
+# [[firmalar.soho.baglantilar]]
+# id = "soho-ziraat-eposta"
+# banka = "Ziraat"
+# tur = "eposta"
+# sunucu = "imap.gmail.com"
+# kullanici = "ekstre@sohodanismanlik.com.tr"
+# izinli_gonderenler = ["ziraatbank.com.tr"]
+
 # Bankanın SFTP sunucusundan çekme (banka onayı sonrası açılacak)
 # [[firmalar.soho.baglantilar]]
 # id = "soho-akbank-sftp"

@@ -3,7 +3,7 @@
 Ofisteki mini bilgisayar kurulana kadar sistem şöyle çalışır:
 
 1. Banka dosyaları (internet şubesinden indirilen Excel/CSV veya MT940/942) Ayberk'in Drive'ındaki
-   **SOHO / Banka Hareketleri / Gelen** klasörüne konur. Her banka için alt klasör açılır
+   **SOHO / Banka Hareketleri / Gelen** klasörüne (Drive klasör kimliği `1Vj_Fea0Au0r4fx5KHi7iNYFdspkXDaGZ`) konur. Her banka için alt klasör açılır
    (ör. `Garanti BBVA`, `Akbank`, `Ziraat`); alt klasörün adı banka adı olarak kullanılır.
 2. Ayberk Claude'a "kasa" ya da "banka raporu" dediğinde Claude:
    - klasördeki dosyaları **yalnız okur** (Drive'a yazmaz),

@@ -116,3 +116,19 @@ def test_webservis_izinli_adres_disina_cikmaz():
         c.gonder("https://baska.site/", None, {})
     with pytest.raises(PermissionError):
         c.gonder("http://api.banka.com.tr/", None, {})
+
+
+def test_eposta_yalniz_izinli_bankadan_ek_alir():
+    from email.message import EmailMessage
+
+    from bankahareket.kaynaklar.eposta import ekleri_ayikla
+
+    m = EmailMessage()
+    m["From"] = "Ziraat Ekstre <ekstre@ziraatbank.com.tr>"
+    m.set_content("ekstre")
+    m.add_attachment(b":20:X\n:25:TR1\n", maintype="text", subtype="plain", filename="../../etc/ekstre.sta")
+    m.add_attachment(b"MZ", maintype="application", subtype="octet-stream", filename="zararli.exe")
+    ekler = ekleri_ayikla(m, ["ziraatbank.com.tr"])
+    assert [a for a, _ in ekler] == ["ekstre.sta"]
+    m.replace_header("From", "sahte@ziraatbank.com.tr.saldirgan.com")
+    assert ekleri_ayikla(m, ["ziraatbank.com.tr"]) == []
