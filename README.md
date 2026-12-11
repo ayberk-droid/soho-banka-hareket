@@ -84,6 +84,7 @@ Kurlar doğrudan TCMB'nin günlük kur dosyasından alınır. İnternet yoksa `-
 | `deploy/` | Sunucu kurulumu: systemd servis/zamanlayıcı, güvenlik duvarı, nginx (VPN içi), şifreli yedek |
 | `docs/guvenlik.md` | Güvenlik protokolü |
 | `docs/operasyon.md` | Operasyon el kitabı |
+| `docs/drive-gecis-donemi.md` | Mini bilgisayar kurulana kadar Drive ile çalışma |
 | `docs/claude-rapor-gorevi.md` | İstenirse Claude'dan rapor yorumu alma talimatı |
 | `ornek_veri/` | Sentetik örnek dosyalar (gerçek veri değildir) |
 
