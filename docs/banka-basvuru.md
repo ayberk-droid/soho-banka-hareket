@@ -32,15 +32,15 @@ Genel tablo: Türkiye'de bankaların neredeyse hepsi kurumsal müşteriye **"onl
 | 15 | Emlak Katılım | 410 | şubeye sor (sitede yok) | şubeye sor | şubeye sor |
 | 16 | Türkiye Finans | 390 | sitede yok, şubeye sor | ✔ MT940 e-posta veya FTP; günlük | **E-posta MT940** (web servis varsa API) |
 | 17 | ING | 250 | ✔ web servis (form şubeye) | şubeye sor | **API** |
-| 18 | HSBC | 244 | şubeye sor | MT940 (HSBCnet, teyit) | şubeye sor |
+| 18 | Anadolubank | 180 | şubeye sor (5 müşterimiz kullanıyor) | şubeye sor | şubeye sor |
 | 19 | Şekerbank | 204 | API portalında hareket servisi yok; şubeye sor | şubeye sor | şubeye sor |
 | 20 | Fibabanka | 191 | ✔ web servis (form; kullanıcı/şifre) | şubeye sor | **API** |
 
-Özet: **16 bankada API/web servis teyitli**, 1 bankada (Türkiye Finans) şimdilik e-posta MT940, 3 bankada (Emlak Katılım, HSBC, Şekerbank) şubeye sorulacak. Sistem iki kanalı da aynı anda destekler: bankaya göre `webservis` veya `eposta`/`sftp` bağlantısı tanımlanır, veri aynı tabloya düşer.
+Özet: **16 bankada API/web servis teyitli**, 1 bankada (Türkiye Finans) şimdilik e-posta MT940, 3 bankada (Emlak Katılım, Anadolubank, Şekerbank) şubeye sorulacak. Sistem iki kanalı da aynı anda destekler: bankaya göre `webservis` veya `eposta`/`sftp` bağlantısı tanımlanır, veri aynı tabloya düşer.
 
 Kaynaklar: banka sayfaları (Ziraat, Garanti, Akbank, İş, TEB, Türkiye Finans, Vakıf Katılım, Ziraat Katılım, Albaraka, DenizBank API portalı, QNB basın bülteni 21.10.2024, Şekerbank API portalı) ve Paraşüt'ün banka bağlama kılavuzu (parasut.com/kullanim-kilavuzu/banka-hesaplarinin-baglanmasi), bankaların başvuru adımları için.
 
-Not: 21. sıradaki Anadolubank (180) müşterilerin beşinde kullanılıyor; HSBC'yi hiçbir müşteri kullanmıyor. Gerekirse HSBC yerine Anadolubank alınır.
+Not (12.12.2026, Ayberk): HSBC (aktif 244 mlr ₺, hiçbir müşteri kullanmıyor) listeden çıkarıldı, yerine Anadolubank (180 mlr ₺, 5 müşteri) alındı. Sıra numarası liste içi kolaylık içindir.
 
 ## Halkbank (deneme müşterisi) — yol: API (web servis)
 
