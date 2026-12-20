@@ -12,6 +12,8 @@ Group=bankahareket
 WorkingDirectory=/opt/bankahareket
 Environment=BANKAHAREKET_KOK=/var/lib/bankahareket
 Environment=BANKAHAREKET_AYAR=/etc/bankahareket/firmalar.toml
+# Kapalı sistem: ayar dosyasında [ortam] tur = "drive" yazsa da burada sunucu ortamı kullanılır
+Environment=BANKAHAREKET_ORTAM=sunucu
 ExecStart=/opt/bankahareket/.venv/bin/python -m bankahareket --db /var/lib/bankahareket/veri/hareket.db tur
 TimeoutStartSec=20min
 UMask=0077

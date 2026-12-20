@@ -111,6 +111,8 @@ def _tur(cfg: dict, kok: Path, db: Path, simdi: datetime, kur_cevrimici: bool) -
                     yeni, muk = depo.hareket_ekle(firma, e.hareketler)
                     depo.bakiye_ekle(firma, e.bakiyeler)
                     depo.yukleme_kaydet(firma, ba["banka"], f"tur:{bid}", yeni, muk, e.uyarilar)
+                    if hasattr(kaynak, "onayla"):  # ör. işlenen dosyaları arşive taşı (kayıttan sonra)
+                        kaynak.onayla()
                     depo.durum_kaydet(bid, firma, ba["banka"], simdi, None)
                     log(f"{bid}: {yeni} yeni hareket, {muk} tekrar, {len(e.uyarilar)} uyarı")
                     for u in e.uyarilar:

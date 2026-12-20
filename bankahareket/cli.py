@@ -3,7 +3,12 @@
   python -m bankahareket yukle --firma soho --banka "Garanti BBVA" dosya1.sta dosya2.xlsx
   python -m bankahareket rapor --firma soho --tarih 2026-12-10
   python -m bankahareket ornek            # örnek Soho dosyalarını üretir
-  python -m bankahareket tur              # bağlantılardan çek + aktif kasa (systemd yarım saatte bir çağırır)
+  python -m bankahareket tur              # bağlantılardan çek + aktif kasa (yarım saatte bir)
+  python -m bankahareket drive-kontrol    # Drive bağlantısını dener; Gelen'i okur, gerekirse Kasa/Sistem klasörlerini açar
+  python -m bankahareket drive-yetki istemci.json   # Drive izni (bir kez, kendi bilgisayarında)
+  python -m bankahareket drive-aktar      # kapalı sisteme geçerken Drive'daki veriyi sunucuya alır
+
+Ortam (sunucu / drive) için bkz. bankahareket/ortam.py ve docs/ortamlar.md.
 """
 from __future__ import annotations
 
@@ -88,11 +93,58 @@ def komut_ornek(args, cfg):
 def komut_tur(args, cfg):
     from datetime import datetime
 
-    from .calistirici import tur
+    from .calistirici import log, mesai_icinde, tur
+    from .ortam import ortam_olustur
 
     simdi = datetime.fromisoformat(args.simdi) if args.simdi else None
-    hata = tur(cfg, KOK if not args.kok else Path(args.kok), Path(args.db), simdi, args.zorla, not args.cevrimdisi)
+    if not args.zorla and not mesai_icinde(cfg, simdi or datetime.now()):
+        log("mesai dışında, tur atlandı")
+        return
+    o = ortam_olustur(cfg, KOK if not args.kok else Path(args.kok), Path(args.db))
+    log(f"ortam: {o.tur}")
+    with o.oturum() as (cfg2, kok, db):
+        hata = tur(cfg2, kok, db, simdi, True, not args.cevrimdisi)
     sys.exit(1 if hata else 0)
+
+
+def komut_drive_kontrol(args, cfg):
+    from .ortam import DriveOrtam, _islenebilir
+
+    o = DriveOrtam(cfg)
+    gelen, cikti, sistem = o.klasorler()
+    print(f"Gelen klasörü: {o.d.bilgi(gelen).get('name')}  ·  çıktı ve sistem klasörleri hazır")
+    toplam = 0
+    for x in sorted(o.d.cocuklar(gelen), key=lambda x: x["name"]):
+        if x.get("mimeType") != "application/vnd.google-apps.folder":
+            print(f"  ! kökte klasör dışında dosya: {x['name']}")
+            continue
+        n = sum(1 for f in o.d.cocuklar(x["id"]) if _islenebilir(f))
+        toplam += n
+        print(f"  {x['name']:<24} {n} dosya")
+    print(f"Toplam işlenebilir dosya: {toplam}. Veritabanı: {'var' if o.d.bul(sistem, 'hareket.db') else 'henüz yok'}.")
+
+
+def komut_drive_yetki(args, cfg):
+    from .drive import yetki_al
+
+    hedef = Path(args.cikti)
+    icerik = yetki_al(args.istemci)
+    eski = os.umask(0o077)
+    try:
+        hedef.write_text(icerik, encoding="utf-8")
+    finally:
+        os.umask(eski)
+    print(f"İzin {hedef} dosyasına yazıldı. İçeriğini GitHub'da GDRIVE_KIMLIK sırrı olarak kaydedin, "
+          "sonra bu dosyayı silin.")
+
+
+def komut_drive_aktar(args, cfg):
+    from .ortam import drive_aktar
+
+    kok = KOK if not args.kok else Path(args.kok)
+    s = drive_aktar(cfg, kok, Path(args.db))
+    print(f"Veritabanı {'alındı' if s['veritabani'] else 'Drive’da yoktu'}; {s['dosya']} banka dosyası "
+          f"{kok / 'arsiv' / 'drive-aktarim'} altına kopyalandı. Drive'daki kopyaları kontrol edip elle silin.")
 
 
 def main(argv=None):
@@ -124,11 +176,29 @@ def main(argv=None):
     t.add_argument("--simdi", help="deneme için zaman (ör. 2026-12-11T10:30)")
     t.add_argument("--kok", help="gelen/, arsiv/, raporlar/, uyarilar/ klasörlerinin kökü")
     t.add_argument("--cevrimdisi", action="store_true")
+    t.add_argument("--ortam", choices=["sunucu", "drive"], help="ayardaki/ortam değişkenindeki seçimi geç")
+
+    alt.add_parser("drive-kontrol", help="Drive bağlantısını ve Gelen klasörünü dener")
+    dy = alt.add_parser("drive-yetki", help="Drive izni al (bir kez, tarayıcılı bilgisayarda)")
+    dy.add_argument("istemci", help="Google Cloud'dan indirilen OAuth istemci JSON dosyası")
+    dy.add_argument("--cikti", default="gdrive-kimlik.json")
+    da = alt.add_parser("drive-aktar", help="kapalı sisteme geçiş: Drive'daki veritabanı ve dosyaları al")
+    da.add_argument("--kok", help="sunucuda veri kökü (varsayılan BANKAHAREKET_KOK)")
 
     args = p.parse_args(argv)
     Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     cfg = ayarlar(Path(args.ayar))
-    {"yukle": komut_yukle, "rapor": komut_rapor, "ornek": komut_ornek, "tur": komut_tur}[args.komut](args, cfg)
+    if getattr(args, "ortam", None):
+        os.environ["BANKAHAREKET_ORTAM"] = args.ortam
+    komut = {"yukle": komut_yukle, "rapor": komut_rapor, "ornek": komut_ornek, "tur": komut_tur,
+             "drive-kontrol": komut_drive_kontrol, "drive-yetki": komut_drive_yetki,
+             "drive-aktar": komut_drive_aktar}[args.komut]
+    try:
+        komut(args, cfg)
+    except Exception as e:
+        if type(e).__name__ != "DriveHatasi" or os.environ.get("BANKAHAREKET_DEBUG"):
+            raise
+        sys.exit(f"Drive: {e}")
 
 
 if __name__ == "__main__":

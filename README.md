@@ -15,7 +15,17 @@ Banka ──►   │ kaynak ──► okuyucu ──► ortak model ──► s
             └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Yarım saatlik çalışma Claude'a bağlı değildir; sunucuda systemd zamanlayıcısıyla çalışır. Claude'dan yalnız istendiğinde yorum alınır.
+Yarım saatlik çalışma Claude'a bağlı değildir. Claude'dan yalnız istendiğinde yorum alınır.
+
+## İki ortam, tek kod
+
+| Ortam | Ne zaman | Nerede çalışır | Veri nerede |
+|---|---|---|---|
+| `drive` | **Şimdi** (geçiş dönemi) | GitHub Actions, yarım saatte bir | Google Drive: `Banka Hareketleri / Gelen`, `Kasa`, `Sistem` |
+| `sunucu` | Kapalı sistem / müşterinin kendi sunucusu | systemd zamanlayıcısı | Sunucunun diski, portal VPN içinden |
+
+Seçimi `BANKAHAREKET_ORTAM` değişkeni yapar; ayar dosyası ve kod iki ortamda aynıdır. Drive'daki birikmiş
+veri `drive-aktar` komutuyla sunucuya taşınır. Kurulum ve geçiş: [docs/ortamlar.md](docs/ortamlar.md).
 
 ## Desteklenen girdiler
 
@@ -29,7 +39,7 @@ Yarım saatlik çalışma Claude'a bağlı değildir; sunucuda systemd zamanlay�
 ## Kurulum
 
 ```bash
-python -m pip install -e ".[test]"
+python -m pip install -e ".[test]"          # Drive ortamı için: ".[test,drive]"
 cp config/firmalar.example.toml config/firmalar.toml   # firma ayarları; git'e girmez
 ```
 
@@ -49,9 +59,10 @@ python -m bankahareket rapor --firma soho --tarih 2026-12-10
 #    -> raporlar/soho_2026-12-10.html  (e-postaya gömülecek rapor)
 #    -> raporlar/soho_2026-12-10.json  (Claude'un okuyacağı özet)
 
-# 4) Yarım saatlik tur (sunucuda systemd çağırır; elle denemek için):
-python -m bankahareket tur --zorla
+# 4) Yarım saatlik tur (sunucuda systemd, Drive döneminde GitHub Actions çağırır; elle denemek için):
+python -m bankahareket tur --zorla --ortam sunucu     # gelen/<Banka>/ klasöründeki dosyalarla
 #    -> yayin/kasa.html  (aktif kasa sayfası)
+python -m bankahareket drive-kontrol                  # Drive bağlantısını dener (GDRIVE_KIMLIK gerekir)
 
 # Değerlendirme metniyle birlikte:
 python -m bankahareket rapor --firma soho --tarih 2026-12-10 --yorum yorum.html
@@ -81,11 +92,15 @@ Kurlar doğrudan TCMB'nin günlük kur dosyasından alınır. İnternet yoksa `-
 | `bankahareket/kaynaklar/` | Veri kaynakları: gelen klasörü, simülatör; SFTP ve web servis iskeleti |
 | `bankahareket/kasa.py` | Aktif kasa bakiyesi ve kasa sayfası |
 | `bankahareket/calistirici.py` | Yarım saatlik tur (kilit, mesai penceresi, hata sayacı, uyarı) |
+| `bankahareket/ortam.py` | Ortam katmanı: `sunucu` (disk) veya `drive` (Drive'dan indir, turu çalıştır, geri yaz) |
+| `bankahareket/drive.py` | Google Drive istemcisi (yalnız `drive` ortamında yüklenir) |
+| `.github/workflows/kasa-drive.yml` | Drive dönemi yarım saatlik görev (depo özel değilse çalışmaz) |
 | `deploy/` | Sunucu kurulumu: systemd servis/zamanlayıcı, güvenlik duvarı, nginx (VPN içi), şifreli yedek |
 | `docs/guvenlik.md` | Güvenlik protokolü |
 | `docs/operasyon.md` | Operasyon el kitabı |
 | `docs/banka-basvuru.md` | Banka bazında otomatik veri kanalı ve başvuru listesi |
-| `docs/drive-gecis-donemi.md` | Mini bilgisayar kurulana kadar Drive ile çalışma |
+| `docs/ortamlar.md` | Drive kurulumu, günlük kullanım ve kapalı sisteme geçiş |
+| `docs/drive-gecis-donemi.md` | Drive dönemi özeti |
 | `docs/claude-rapor-gorevi.md` | İstenirse Claude'dan rapor yorumu alma talimatı |
 | `ornek_veri/` | Sentetik örnek dosyalar (gerçek veri değildir) |
 
@@ -105,6 +120,7 @@ Ayrıntılar: [docs/operasyon.md](docs/operasyon.md), [docs/guvenlik.md](docs/gu
 
 ## Sıradaki adımlar
 
-1. Soho'nun gerçek dosyalarıyla deneme (sütun ve :86: açıklama kalıplarının ayarlanması)
-2. Sunucunun kurulması (ofiste veya Türkiye'de bir veri merkezinde) ve WireGuard
-3. İkinci plan (banka onayı gerektirir): bankaların web servisi ve SFTP kanalı, adaptörler
+1. Depoyu özel yapmak, Drive iznini ve GitHub sırlarını tanımlamak ([docs/ortamlar.md](docs/ortamlar.md))
+2. Soho'nun gerçek dosyalarıyla deneme (sütun ve :86: açıklama kalıplarının ayarlanması)
+3. Sunucunun kurulması (ofiste veya Türkiye'de bir veri merkezinde) ve WireGuard
+4. İkinci plan (banka onayı gerektirir): bankaların web servisi ve SFTP kanalı, adaptörler

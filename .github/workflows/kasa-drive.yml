@@ -1,0 +1,80 @@
+# Geçiş dönemi: yarım saatlik aktif kasa turu, Google Drive ortamında.
+#
+# Gelen dosyalar, veritabanı ve çıktılar Ayberk'in Drive'ındaki "Banka Hareketleri" klasöründedir.
+# Bu görev yalnız hesaplamayı yapar; GitHub'da veri, rapor veya artifact bırakmaz.
+#
+# Gerekli depo sırları (Settings > Secrets and variables > Actions):
+#   GDRIVE_KIMLIK  : `python -m bankahareket drive-yetki` çıktısı (JSON)
+#   FIRMALAR_TOML  : config/firmalar.toml içeriği (firma ayarları; git'e girmez)
+#
+# Güvenlik: Depo herkese açıksa görev ÇALIŞMAZ (aşağıdaki koşul). Önce depoyu özel yapın.
+# Kapalı sisteme geçince bu görev Actions sekmesinden kapatılır (Disable workflow).
+name: Aktif kasa (Drive)
+
+on:
+  schedule:
+    # Hafta içi 08:00–19:30 Türkiye saati = 05:00–16:30 UTC, yarım saatte bir.
+    # GitHub zamanlanmış görevleri yoğunlukta birkaç dakika gecikebilir.
+    - cron: "0,30 5-16 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      zorla:
+        description: "Mesai saati dışında da çalıştır"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Aynı anda tek tur: Drive'daki veritabanı iki tur tarafından birden yazılmasın
+concurrency:
+  group: kasa-drive
+  cancel-in-progress: false
+
+jobs:
+  tur:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Istanbul
+      BANKAHAREKET_ORTAM: drive
+    steps:
+      - name: Yollar
+        run: |
+          echo "BANKAHAREKET_AYAR=$RUNNER_TEMP/firmalar.toml" >> "$GITHUB_ENV"
+          echo "BANKAHAREKET_KOK=$RUNNER_TEMP/kok" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Kur
+        run: python -m pip install -q ".[drive]"
+
+      - name: Ayar dosyasını yaz
+        env:
+          FIRMALAR_TOML: ${{ secrets.FIRMALAR_TOML }}
+        run: |
+          umask 077
+          if [ -z "$FIRMALAR_TOML" ]; then echo "FIRMALAR_TOML sırrı tanımlı değil" >&2; exit 1; fi
+          printf '%s\n' "$FIRMALAR_TOML" > "$BANKAHAREKET_AYAR"
+
+      - name: Tur
+        env:
+          GDRIVE_KIMLIK: ${{ secrets.GDRIVE_KIMLIK }}
+          ZORLA: ${{ inputs.zorla }}
+        run: |
+          ek=""
+          if [ "$ZORLA" = "true" ]; then ek="--zorla"; fi
+          python -m bankahareket --db "$BANKAHAREKET_KOK/veri/hareket.db" tur $ek
+
+      - name: Temizlik
+        if: always()
+        run: rm -f "$BANKAHAREKET_AYAR"

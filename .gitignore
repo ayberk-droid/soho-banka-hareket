@@ -7,6 +7,9 @@ config/firmalar.toml
 *.sqlite
 .env
 sirlar/
+# Drive izni ve Google OAuth istemci dosyaları
+gdrive-kimlik.json
+client_secret*.json
 
 __pycache__/
 *.pyc

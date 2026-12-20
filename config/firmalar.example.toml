@@ -2,6 +2,21 @@
 # `firmalar.toml` git'e girmez (.gitignore); e-posta adresleri ve özel kurallar orada durur.
 # Banka kullanıcı kodu ve şifreleri BU DOSYAYA YAZILMAZ.
 
+# --- Çalışma ortamı -----------------------------------------------------------------
+# Aynı ayar dosyası iki yerde değiştirilmeden çalışır. Seçimi BANKAHAREKET_ORTAM ortam
+# değişkeni yapar: GitHub Actions görevi "drive", sunucu servisi "sunucu" verir.
+# Değişken yoksa aşağıdaki `tur` kullanılır.
+[ortam]
+tur = "drive"                  # "drive" (geçiş dönemi, Google Drive) | "sunucu" (kapalı sistem)
+firma = "soho"                 # Gelen altındaki, ayarda tanımlı olmayan banka klasörleri bu firmanındır
+
+[ortam.drive]
+gelen_klasor = "1Vj_Fea0Au0r4fx5KHi7iNYFdspkXDaGZ"   # SOHO / Banka Hareketleri / Gelen
+# cikti_klasor = "..."         # verilmezse Gelen'in yanında "Kasa" klasörü açılır (kasa sayfası, raporlar)
+# sistem_klasor = "..."        # verilmezse Gelen'in yanında "Sistem" klasörü açılır (veritabanı)
+google_doc = true              # kasa sayfasının Drive'da/telefonda açılan "Aktif Kasa" doküman kopyası
+# kimlik_degiskeni = "GDRIVE_KIMLIK"
+
 [firmalar.soho]
 unvan = "Soho Finans ve Yönetim Danışmanlık"
 esik_tl = 100000                 # bu tutarın üstündeki hareketler "büyük tutar" olarak işaretlenir
@@ -28,20 +43,24 @@ regex = true
 # --- Bağlantılar: her banka hesabı grubu için bir kayıt ---
 # Kimlik bilgileri (şifre, sertifika, SSH anahtarı) burada DEĞİL, şifreli kimlik deposunda durur.
 
-# Banka erişimi gelene kadar yarım saatlik akışı denemek için simülatör
-[[firmalar.soho.baglantilar]]
-id = "soho-simulator"
-banka = "Deneme Bankası"
-tur = "simulator"
-iban = "TR990001000000000000000001"
-acilis_bakiye = 750000
-baslangic = "2026-12-01"
+# Gelen klasöründeki banka klasörleri (Drive'da "Gelen/Garanti BBVA", sunucuda "gelen/Garanti BBVA")
+# ayara yazılmasa da [ortam] firma'nın bağlantısı olarak kendiliğinden eklenir. Dosyada IBAN yoksa
+# ya da bir ayar gerekiyorsa açıkça yazılır; klasor_adi Gelen altındaki klasörün adıdır:
+# [[firmalar.soho.baglantilar]]
+# id = "soho-ziraat"
+# banka = "Ziraat"
+# tur = "klasor"
+# klasor_adi = "Ziraat"
+# iban = "TR..."
 
-# Bankanın SFTP'ye bıraktığı veya elle kopyalanan MT940/942, Excel dosyaları
-[[firmalar.soho.baglantilar]]
-id = "soho-garanti-dosya"
-banka = "Garanti BBVA"
-tur = "klasor"                 # dosyalar <kök>/gelen/soho-garanti-dosya/ klasörüne bırakılır
+# Banka erişimi olmadan akışı denemek için simülatör (gerçek kasaya karışmaması için kapalı)
+# [[firmalar.soho.baglantilar]]
+# id = "soho-simulator"
+# banka = "Deneme Bankası"
+# tur = "simulator"
+# iban = "TR990001000000000000000001"
+# acilis_bakiye = 750000
+# baslangic = "2026-12-01"
 
 # Bankanın e-postayla gönderdiği MT940/MT942 (saatlik veya gün içi) — sabit IP gerektirmez
 # [[firmalar.soho.baglantilar]]

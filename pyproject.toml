@@ -7,6 +7,9 @@ dependencies = ["openpyxl>=3.1"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+# Yalnız geçiş dönemi (Google Drive ortamı) için; kapalı sistemde gerekmez
+drive = ["google-auth>=2.20", "requests>=2.31"]
+drive-yetki = ["google-auth-oauthlib>=1.0"]
 
 [project.scripts]
 bankahareket = "bankahareket.cli:main"
